@@ -1,0 +1,25 @@
+# Netlify build config. The build runs in GitHub Actions
+# (.github/workflows/deploy.yml) via a single `netlify deploy` call, which reads
+# this file. Netlify never builds this repo itself, so the plugin below has to
+# be a real devDependency rather than relying on Netlify's automatic framework
+# detection.
+
+[build]
+  command = "npm run build"
+  # Netlify's documented value. The adapter overrides it in memory during the
+  # build, redirecting publishing to .netlify/static (which is where it writes
+  # the _next/ tree). That override does NOT survive into a separate process,
+  # so the workflow must build and deploy in a single `netlify deploy` call —
+  # see the comment on the deploy steps in .github/workflows/deploy.yml.
+  publish = ".next"
+
+[build.environment]
+  # Match the Node version the workflow uses.
+  NODE_VERSION = "22"
+
+# Netlify's OpenNext adapter. It provisions the functions and edge functions
+# that serve the App Router's dynamic routes — this app has /tutors/[id] and
+# /content/[id] with no generateStaticParams, so a plain static publish would
+# 404 on them.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

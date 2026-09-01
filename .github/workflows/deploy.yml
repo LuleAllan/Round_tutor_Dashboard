@@ -1,0 +1,126 @@
+name: Deploy to Netlify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# A second push to the same branch supersedes the first — no point finishing a
+# deploy that's already stale. Production deploys are never cancelled mid-flight.
+concurrency:
+  group: netlify-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Baked into the client bundle at build time, so it has to be present here
+  # rather than in Netlify's UI. `vars.` and `secrets.` are separate contexts,
+  # so read both: a Variable is preferred (this value is public once the bundle
+  # ships, and unmasked logs are easier to debug), but a Secret also works.
+  NEXT_PUBLIC_GRAPHQL_URL: ${{ vars.NEXT_PUBLIC_GRAPHQL_URL || secrets.NEXT_PUBLIC_GRAPHQL_URL }}
+  NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+  NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+
+jobs:
+  deploy:
+    name: Build and deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # netlify-cli 27 requires Node >=22.13. Keep in step with netlify.toml's
+      # NODE_VERSION so a Netlify-side build would behave the same.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # Next's build cache. Keyed on the lockfile plus source, so an unchanged
+      # tree restores exactly and a source change still gets a warm-ish start.
+      - name: Restore Next.js build cache
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', '*.ts', '*.mjs') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+
+      - name: Guard against a missing API URL
+        run: |
+          if [ -z "$NEXT_PUBLIC_GRAPHQL_URL" ]; then
+            echo "::error::NEXT_PUBLIC_GRAPHQL_URL is empty. Set it under Settings > Secrets and variables > Actions, as either a Variable (preferred) or a Secret. Note the Variables and Secrets tabs are separate — a name set in one is not visible to the other."
+            exit 1
+          fi
+
+      # `netlify deploy` builds and deploys in ONE process, which matters:
+      # the adapter rewrites the publish directory to .netlify/static (where it
+      # emits _next/) in memory during the build. Splitting this into a separate
+      # `netlify build` + `deploy --no-build` makes the deploy process re-read
+      # netlify.toml, pick up publish=".next", and ship assets to /static/*
+      # instead of /_next/static/* — every script and stylesheet then 404s and
+      # the app renders as unhydrated, unstyled HTML.
+      - name: Deploy production
+        if: github.event_name != 'pull_request'
+        # The commit message reaches the shell through env, never through ${{ }}
+        # interpolation — inlining it would let a crafted message run commands
+        # on the runner, and a multi-line message would break the command.
+        env:
+          DEPLOY_MESSAGE: ${{ github.event.head_commit.message || 'manual dispatch' }}
+        run: |
+          npx netlify-cli@27 deploy \
+            --prod \
+            --context production \
+            --message "${GITHUB_SHA:0:7} - ${DEPLOY_MESSAGE%%$'\n'*}"
+
+      - name: Deploy preview
+        id: preview
+        if: github.event_name == 'pull_request'
+        run: |
+          # --alias gives each PR a stable URL that survives repeated pushes,
+          # so the comment below never goes out of date.
+          npx netlify-cli@27 deploy \
+            --context deploy-preview \
+            --alias "pr-${{ github.event.number }}" \
+            --message "PR #${{ github.event.number }} — ${{ github.sha }}" \
+            --json > deploy.json
+          echo "url=$(jq -r '.deploy_url' deploy.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Comment preview URL on the PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const url = '${{ steps.preview.outputs.url }}';
+            const marker = '<!-- netlify-preview -->';
+            const body = `${marker}\n🚀 **Preview deploy:** ${url}\n\nBuilt from ${context.sha.slice(0, 7)}.`;
+
+            const { data: comments } = await github.rest.issues.listComments({
+              ...context.repo,
+              issue_number: context.issue.number,
+            });
+            // Update in place so a busy PR doesn't collect one comment per push.
+            const existing = comments.find((c) => c.body?.includes(marker));
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                ...context.repo, comment_id: existing.id, body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                ...context.repo, issue_number: context.issue.number, body,
+              });
+            }

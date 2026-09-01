@@ -1,0 +1,331 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * shadcn's `dark:` utilities follow the console's own theme switch rather than
+ * a `.dark` class: an explicit `data-theme="dark"`, or the system preference
+ * when no choice has been stamped.
+ */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}
+
+/*
+ * Tokens mirror `src/constants/theme.ts`. Every colour has its light value on
+ * bare `:root` and a dark override, so a token is never defined only inside a
+ * media query.
+ */
+:root {
+  --rt-text: #171a1c;
+  --rt-text-secondary: #565e6c;
+  --rt-background: #f6f7f9;
+  --rt-surface: #ffffff;
+  --rt-surface-element: #eff1f4;
+  --rt-surface-selected: #e1e4ea;
+  --rt-accent: #fbd9e5;
+  --rt-accent-active: #f44b87;
+  --rt-accent-ink: #6b1b3c;
+  --rt-border: #e2e5ea;
+  /*
+   * Status ink. Kept clear of the brand pink on purpose: the accent means
+   * "this is the action", so it cannot also mean "this needs attention".
+   * These are the text-safe steps of `StatusColors` — dark enough on the light
+   * surface, light enough on the dark one, to carry small text.
+   */
+  --rt-success: #15803d;
+  --rt-warning: #8a5b12;
+  --rt-danger: #b91c1c;
+  --rt-shadow: 0 1px 2px rgb(23 26 28 / 0.06), 0 8px 24px -12px rgb(23 26 28 / 0.14);
+  /*
+   * Pastel pairs for the dashboard: a tint to fill a card and an ink that
+   * carries icons and figures on it. Each ink clears 4.5:1 on its own tint.
+   * In the dark the tints become deep washes and the inks lighten, so a card
+   * keeps its colour without glowing.
+   */
+  --rt-tint-pink: #fde7ef;
+  --rt-ink-pink: #c81d5e;
+  --rt-tint-violet: #eeeafe;
+  --rt-ink-violet: #5b35c4;
+  --rt-tint-mint: #e2f5ea;
+  --rt-ink-mint: #13703f;
+  --rt-tint-amber: #fff0d9;
+  --rt-ink-amber: #9a4a0b;
+  --rt-tint-sky: #e1f0fc;
+  --rt-ink-sky: #1b5f9e;
+  /*
+   * shadcn's semantic tokens, pointed at RoundTutor's own. Only the `--rt-*`
+   * values change between themes, so these follow the toggle without a dark
+   * block of their own.
+   */
+  --background: var(--rt-background);
+  --foreground: var(--rt-text);
+  --card: var(--rt-surface);
+  --card-foreground: var(--rt-text);
+  --popover: var(--rt-surface);
+  --popover-foreground: var(--rt-text);
+  --primary: var(--rt-accent-active);
+  --primary-foreground: #ffffff;
+  --secondary: var(--rt-surface-element);
+  --secondary-foreground: var(--rt-text);
+  --muted: var(--rt-surface-element);
+  --muted-foreground: var(--rt-text-secondary);
+  --accent: var(--rt-surface-element);
+  --accent-foreground: var(--rt-text);
+  --destructive: var(--rt-danger);
+  --border: var(--rt-border);
+  --input: var(--rt-border);
+  --ring: var(--rt-accent-active);
+  /* Charts: brand pink, violet, amber, mint, sky — the dashboard's pastels at full strength. */
+  --chart-1: #f44b87;
+  --chart-2: #8b5cf6;
+  --chart-3: #f5a524;
+  --chart-4: #34d399;
+  --chart-5: #38bdf8;
+  --radius: 0.75rem;
+  --sidebar: var(--rt-surface);
+  --sidebar-foreground: var(--rt-text);
+  --sidebar-primary: var(--rt-accent-active);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--rt-surface-selected);
+  --sidebar-accent-foreground: var(--rt-text);
+  --sidebar-border: var(--rt-border);
+  --sidebar-ring: var(--rt-accent-active);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --rt-text: #ffffff;
+    --rt-text-secondary: #a3abb8;
+    --rt-background: #101315;
+    --rt-surface: #171a1c;
+    --rt-surface-element: #21262a;
+    --rt-surface-selected: #2d333a;
+    --rt-border: #333a42;
+    --rt-success: #69cd8e;
+    --rt-warning: #e0b060;
+    --rt-danger: #f08a8a;
+    --rt-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+    --rt-tint-pink: #3a1d2a;
+    --rt-ink-pink: #ff8db6;
+    --rt-tint-violet: #2a2442;
+    --rt-ink-violet: #b8a5ff;
+    --rt-tint-mint: #1a3326;
+    --rt-ink-mint: #74d6a0;
+    --rt-tint-amber: #3a2c18;
+    --rt-ink-amber: #f5bd6c;
+    --rt-tint-sky: #1a2d3e;
+    --rt-ink-sky: #8cc6f5;
+  }
+}
+
+:root[data-theme="dark"] {
+  --rt-text: #ffffff;
+  --rt-text-secondary: #a3abb8;
+  --rt-background: #101315;
+  --rt-surface: #171a1c;
+  --rt-surface-element: #21262a;
+  --rt-surface-selected: #2d333a;
+  --rt-border: #333a42;
+  --rt-success: #69cd8e;
+  --rt-warning: #e0b060;
+  --rt-danger: #f08a8a;
+  --rt-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --rt-tint-pink: #3a1d2a;
+  --rt-ink-pink: #ff8db6;
+  --rt-tint-violet: #2a2442;
+  --rt-ink-violet: #b8a5ff;
+  --rt-tint-mint: #1a3326;
+  --rt-ink-mint: #74d6a0;
+  --rt-tint-amber: #3a2c18;
+  --rt-ink-amber: #f5bd6c;
+  --rt-tint-sky: #1a2d3e;
+  --rt-ink-sky: #8cc6f5;
+}
+
+@theme inline {
+  --color-rt-text: var(--rt-text);
+  --color-rt-muted: var(--rt-text-secondary);
+  --color-rt-bg: var(--rt-background);
+  --color-rt-surface: var(--rt-surface);
+  --color-rt-element: var(--rt-surface-element);
+  --color-rt-selected: var(--rt-surface-selected);
+  --color-rt-accent: var(--rt-accent);
+  --color-rt-active: var(--rt-accent-active);
+  --color-rt-accent-ink: var(--rt-accent-ink);
+  --color-rt-border: var(--rt-border);
+  --color-rt-success: var(--rt-success);
+  --color-rt-warning: var(--rt-warning);
+  --color-rt-danger: var(--rt-danger);
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+body {
+  background: var(--rt-background);
+  color: var(--rt-text);
+  font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * The sidebar has two widths on desktop. Everything about the collapsed state
+ * lives here rather than in the shell component, so the `data-sidebar`
+ * attribute the bootstrap script stamps is enough to paint it correctly before
+ * React has hydrated.
+ *
+ * Below `lg` the rail is an off-canvas drawer, where icon-only would just make
+ * it harder to use — so the mini rules are scoped to the desktop breakpoint
+ * and the variable keeps its full width underneath.
+ */
+:root {
+  --rt-sidebar-width: 16rem;
+}
+
+@media (min-width: 64rem) {
+  :root[data-sidebar="mini"] {
+    --rt-sidebar-width: 4.75rem;
+  }
+
+  /* Anything that only makes sense beside an icon, not under one. */
+  :root[data-sidebar="mini"] .rt-side-label {
+    display: none;
+  }
+
+  :root[data-sidebar="mini"] .rt-side-row {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  /* With no label to sit against, the count rides the icon's corner. */
+  :root[data-sidebar="mini"] .rt-side-badge {
+    position: absolute;
+    top: 0.15rem;
+    right: 0.55rem;
+    min-width: 1.05rem;
+    padding: 0 0.25rem;
+    text-align: center;
+  }
+}
+
+/* Tabular figures keep money columns from jittering as amounts change. */
+.rt-numeric {
+  font-variant-numeric: tabular-nums;
+}
+
+.rt-card {
+  background: var(--rt-surface);
+  border: 1px solid var(--rt-border);
+  /* Matches shadcn's Card, so older panels and new ones sit together. */
+  border-radius: var(--radius-xl);
+  box-shadow: var(--rt-shadow);
+}
+
+/* Wide tables scroll inside their own container; the page never scrolls sideways. */
+.rt-scroll-x {
+  overflow-x: auto;
+}
+
+@keyframes rt-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.rt-skeleton {
+  background: var(--rt-surface-element);
+  border-radius: 8px;
+  animation: rt-pulse 1.4s ease-in-out infinite;
+}
+
+/*
+ * shadcn components (anything carrying `data-slot`) draw their own focus ring,
+ * so the console's outline is kept off them rather than stacked on top.
+ */
+*:focus-visible:not([data-slot]) {
+  outline: 2px solid var(--rt-accent-active);
+  outline-offset: 2px;
+}
+
+/* On the dashboard's pink banner, a pink outline would vanish. */
+.rt-on-brand *:focus-visible {
+  outline-color: #ffffff;
+}
+
+/*
+ * Tailwind v4's reset drops the pointer cursor from buttons, which leaves the
+ * whole console feeling inert. Anything that responds to a click says so.
+ *
+ * Disabled controls are excluded rather than left to lose a specificity
+ * contest: `disabled:cursor-not-allowed` on RTButton should keep meaning what
+ * it says.
+ */
+button:not(:disabled),
+summary,
+label[for],
+select:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled),
+input[type="file"]:not(:disabled) {
+  cursor: pointer;
+}
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  html {
+    @apply font-sans;
+  }
+}
